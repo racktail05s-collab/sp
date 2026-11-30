@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07111c" />
+  <title>BioTech Atlas — Explore the Human–Technology Connection</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111c;
+      --panel: rgba(15, 29, 43, .86);
+      --line: rgba(174, 211, 231, .13);
+      --text: #e8f3f8;
+      --muted: #91a8b7;
+      --cyan: #66e4dc;
+      --blue: #79aaff;
+      --coral: #ff8f86;
+      --gold: #f2c879;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(ellipse at 48% 38%, #122a3a 0%, #091723 45%, var(--bg) 100%);
+    }
+    button { font: inherit; }
+    .shell { max-width: 1440px; margin: auto; padding: 28px clamp(16px, 4vw, 52px) 36px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:20px; margin-bottom:26px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-mark { width:42px; height:42px; border:1px solid rgba(102,228,220,.45); border-radius:14px; display:grid; place-items:center; color:var(--cyan); background:rgba(102,228,220,.08); font-size:22px; }
+    .eyebrow { color:var(--cyan); text-transform:uppercase; letter-spacing:.18em; font-size:10px; font-weight:750; }
+    h1 { font-size:clamp(23px,3vw,34px); letter-spacing:-.04em; margin:3px 0 0; }
+    .header-note { color:var(--muted); font-size:12px; display:flex; align-items:center; gap:8px; }
+    .pulse { width:7px; height:7px; border-radius:50%; background:var(--cyan); box-shadow:0 0 12px var(--cyan); }
+    .intro { max-width:760px; margin-bottom:22px; }
+    .intro p { color:#aabdc8; font-size:14px; line-height:1.65; margin:8px 0 0; }
+    .workspace { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(290px,.78fr); gap:18px; }
+    .viewer, .info-card, .systems { border:1px solid var(--line); background:var(--panel); backdrop-filter:blur(16px); border-radius:20px; box-shadow:0 20px 70px rgba(0,0,0,.2); }
+    .viewer { min-height:570px; position:relative; overflow:hidden; background:radial-gradient(ellipse at 50% 48%,rgba(27,65,78,.4),rgba(8,19,29,.28) 60%); }
+    #scene { position:absolute; inset:0; }
+    #scene canvas { display:block; width:100%; height:100%; }
+    .viewer-top { position:absolute; top:20px; left:22px; z-index:2; pointer-events:none; }
+    .viewer-top h2 { font-size:15px; margin:0 0 4px; }
+    .viewer-top span, .hint { color:var(--muted); font-size:11px; }
+    .hint { position:absolute; z-index:2; bottom:17px; left:20px; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:rgba(7,17,28,.62); pointer-events:none; }
+    .view-controls { position:absolute; top:17px; right:17px; z-index:2; display:flex; gap:7px; }
+    .icon-button { border:1px solid var(--line); background:rgba(8,20,30,.8); color:#c5d5de; border-radius:10px; width:35px; height:35px; cursor:pointer; }
+    .icon-button:hover { border-color:var(--cyan); color:var(--cyan); }
+    .side { display:flex; flex-direction:column; gap:14px; }
+    .info-card { padding:21px; }
+    .section-label { color:var(--muted); text-transform:uppercase; letter-spacing:.15em; font-size:10px; font-weight:750; }
+    .info-card h2 { font-size:21px; letter-spacing:-.025em; margin:9px 0 8px; }
+    .info-card p { color:#a9bdc9; font-size:13px; line-height:1.65; margin:0; }
+    .tag-row { display:flex; flex-wrap:wrap; gap:7px; margin-top:15px; }
+    .tag { padding:6px 9px; border:1px solid var(--line); border-radius:20px; color:#bfd0d9; font-size:10px; }
+    .systems { padding:19px; }
+    .systems-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:13px; }
+    .systems-head h3 { margin:0; font-size:13px; }
+    .systems-head span { font-size:10px; color:var(--muted); }
+    .layer-list { display:grid; gap:8px; }
+    .layer-button { width:100%; display:flex; align-items:center; gap:11px; padding:11px; color:var(--text); text-align:left; border:1px solid transparent; background:rgba(255,255,255,.025); border-radius:12px; cursor:pointer; transition:.2s; }
+    .layer-button:hover { background:rgba(255,255,255,.06); }
+    .layer-button.active { border-color:rgba(102,228,220,.36); background:rgba(102,228,220,.075); }
+    .swatch { width:9px; height:9px; border-radius:50%; flex:none; box-shadow:0 0 10px currentColor; }
+    .layer-copy { flex:1; }
+    .layer-copy strong { display:block; font-size:12px; font-weight:650; }
+    .layer-copy small { color:var(--muted); font-size:10px; }
+    .check { color:var(--cyan); font-size:13px; }
+    .bottom-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:13px; margin-top:16px; }
+    .fact { border:1px solid var(--line); border-radius:15px; padding:16px 17px; background:rgba(15,29,43,.56); }
+    .fact .number { color:var(--cyan); font-size:11px; font-weight:750; letter-spacing:.1em; }
+    .fact h3 { font-size:13px; margin:8px 0 5px; }
+    .fact p { font-size:11px; line-height:1.55; color:var(--muted); margin:0; }
+    footer { padding-top:19px; color:#78909f; font-size:10px; line-height:1.6; }
+    @media (max-width:850px) { .workspace { grid-template-columns:1fr; } .viewer { min-height:520px; } .side { display:grid; grid-template-columns:1fr 1fr; } }
+    @media (max-width:580px) { .shell { padding-top:19px; } .header-note { display:none; } .side,.bottom-grid { grid-template-columns:1fr; } .viewer { min-height:460px; } .intro p { font-size:13px; } }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand"><div class="brand-mark" aria-hidden="true">⌬</div><div><div class="eyebrow">Interactive learning lab</div><h1>BioTech Atlas</h1></div></div>
+      <div class="header-note"><span class="pulse"></span> HUMAN SYSTEMS × EMERGING TECHNOLOGY</div>
+    </header>
+    <section class="intro" aria-label="Introduction">
+      <div class="eyebrow">A living system, redesigned</div>
+      <p>Explore how biology and engineering meet. Rotate the 3D model, switch between body systems, and discover how technologies such as neural interfaces, wearable sensors, and prosthetics can support human health.</p>
+    </section>
+    <section class="workspace" aria-label="Interactive human biology model">
+      <div class="viewer">
+        <div id="scene" role="img" aria-label="Interactive stylized 3D human anatomy and technology model"></div>
+        <div class="viewer-top"><h2>Human–technology interface</h2><span>Conceptual anatomy · not to scale</span></div>
+        <div class="view-controls"><button class="icon-button" id="resetView" aria-label="Reset 3D view" title="Reset view">↺</button></div>
+        <div class="hint">Drag to rotate · scroll to zoom</div>
+      </div>
+      <aside class="side">
+        <article class="info-card" aria-live="polite">
+          <div class="section-label" id="systemKicker">SYSTEM 01 / 04</div>
+          <h2 id="systemTitle">Nervous system</h2>
+          <p id="systemText">The brain and nerves carry electrical signals that coordinate movement, sensation, and thought. Neural interfaces measure or stimulate selected signals, helping people interact with assistive devices.</p>
+          <div class="tag-row" id="systemTags"><span class="tag">Neural signals</span><span class="tag">Brain–computer interface</span></div>
+        </article>
+        <section class="systems" aria-label="Choose a body system">
+          <div class="systems-head"><h3>Explore body systems</h3><span>SELECT A LAYER</span></div>
+          <div class="layer-list" role="group" aria-label="Model layers">
+            <button class="layer-button active" data-layer="nervous" aria-pressed="true"><span class="swatch" style="color:#70aaff;background:#70aaff"></span><span class="layer-copy"><strong>Nervous system</strong><small>Signals & neural interfaces</small></span><span class="check">●</span></button>
+            <button class="layer-button" data-layer="circulatory" aria-pressed="false"><span class="swatch" style="color:#ff8583;background:#ff8583"></span><span class="layer-copy"><strong>Circulatory system</strong><small>Blood flow & health sensors</small></span><span class="check"></span></button>
+            <button class="layer-button" data-layer="skeletal" aria-pressed="false"><span class="swatch" style="color:#f2c879;background:#f2c879"></span><span class="layer-copy"><strong>Skeletal system</strong><small>Support & smart prosthetics</small></span><span class="check"></span></button>
+            <button class="layer-button" data-layer="integration" aria-pressed="false"><span class="swatch" style="color:#66e4dc;background:#66e4dc"></span><span class="layer-copy"><strong>Technology layer</strong><small>Devices & bio-integration</small></span><span class="check"></span></button>
+          </div>
+        </section>
+      </aside>
+    </section>
+    <section class="bottom-grid" aria-label="Examples of biology and technology integration">
+      <article class="fact"><div class="number">01 — SENSE</div><h3>Wearable health sensors</h3><p>Devices can track signals such as heart rate and movement, turning measurements into information a person or clinician can review.</p></article>
+      <article class="fact"><div class="number">02 — CONNECT</div><h3>Neural interfaces</h3><p>Some systems translate measured nerve or brain activity into commands for a computer or assistive technology.</p></article>
+      <article class="fact"><div class="number">03 — RESTORE</div><h3>Assistive devices</h3><p>Prosthetics and implants can work with the body to support movement or function. Design must account for comfort, safety, and individual needs.</p></article>
+    </section>
+    <footer>Educational concept model only. Anatomy is simplified and not intended for diagnosis, treatment, or clinical decision-making. This demo loads Three.js from a public CDN, so an internet connection is needed to display the 3D model.</footer>
+  </main>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const host = document.getElementById('scene');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x091723, 0.045);
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+    camera.position.set(7.5, 5.4, 10.5);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    host.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 3.05, 0);
+    controls.enableDamping = true;
+    controls.minDistance = 6;
+    controls.maxDistance = 15;
+    controls.maxPolarAngle = Math.PI * .83;
+    scene.add(new THREE.HemisphereLight(0xbdeaff, 0x142331, 2.1));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.1); keyLight.position.set(5, 8, 7); scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x43d9db, 16, 15); rimLight.position.set(-4, 4, -2); scene.add(rimLight);
+
+    const floor = new THREE.GridHelper(16, 32, 0x24505b, 0x17313e);
+    floor.position.y = -0.02; floor.material.transparent = true; floor.material.opacity = .35; scene.add(floor);
+    const body = new THREE.Group(); scene.add(body);
+    const layers = {};
+    ['nervous', 'circulatory', 'skeletal', 'integration'].forEach(name => { layers[name] = new THREE.Group(); body.add(layers[name]); });
+
+    const skin = new THREE.MeshStandardMaterial({ color:0x9bb7c3, roughness:.48, metalness:.16, transparent:true, opacity:.22, depthWrite:false });
+    const bone = new THREE.MeshStandardMaterial({ color:0xe9d9b2, roughness:.4, metalness:.12 });
+    const neural = new THREE.MeshStandardMaterial({ color:0x72aaff, emissive:0x2456c9, emissiveIntensity:1.25, roughness:.3 });
+    const blood = new THREE.MeshStandardMaterial({ color:0xff777b, emissive:0x761f36, emissiveIntensity:.8, roughness:.3 });
+    const tech = new THREE.MeshStandardMaterial({ color:0x66e4dc, emissive:0x137c7b, emissiveIntensity:1.4, metalness:.68, roughness:.23 });
+
+    function ellipsoid(parent, x,y,z, sx,sy,sz, material) {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), material);
+      mesh.position.set(x,y,z); mesh.scale.set(sx,sy,sz); parent.add(mesh); return mesh;
+    }
+    function rod(parent, a, b, radius, material, radial=10) {
+      const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), delta = end.clone().sub(start);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, delta.length(), radial), material);
+      mesh.position.copy(start).add(end).multiplyScalar(.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), delta.normalize()); parent.add(mesh); return mesh;
+    }
+    function line(parent, points, material, radius=.025) {
+      for (let i=0; i<points.length-1; i++) rod(parent, points[i], points[i+1], radius, material, 8);
+      for (const point of points) ellipsoid(parent, ...point, radius*1.35, radius*1.35, radius*1.35, material);
+    }
+    function joint(parent, x,y,z, r=.12, material=bone) { return ellipsoid(parent,x,y,z,r,r,r,material); }
+
+    // A deliberately simplified translucent body silhouette provides context for the systems.
+    ellipsoid(body,0,3.8,0,.72,1.05,.38,skin);
+    ellipsoid(body,0,2.95,0,.48,.48,.32,skin);
+    ellipsoid(body,0,5.25,0,.43,.52,.39,skin);
+    for (const s of [-1,1]) {
+      ellipsoid(body,s*.72,4.35,0,.24,.25,.25,skin);
+      rod(body,[s*.76,4.28,0],[s*.96,3.5,0],.16,skin);
+      ellipsoid(body,s*.96,3.5,0,.17,.18,.18,skin);
+      rod(body,[s*.96,3.5,0],[s*1.06,2.77,.02],.12,skin);
+      ellipsoid(body,s*1.07,2.67,.02,.15,.22,.12,skin);
+      rod(body,[s*.34,2.8,0],[s*.43,1.65,0],.23,skin);
+      ellipsoid(body,s*.43,1.65,0,.22,.22,.22,skin);
+      rod(body,[s*.43,1.65,0],[s*.45,.45,.02],.16,skin);
+      ellipsoid(body,s*.45,.35,.12,.19,.15,.34,skin);
+    }
+
+    // Skeletal layer: spine, rib cage, pelvis, and long bones.
+    const sk = layers.skeletal;
+    for(let i=0;i<9;i++) { const y=2.95+i*.22; joint(sk,0,y,-.02,.105,bone); }
+    for (const s of [-1,1]) {
+      rod(sk,[0,4.72,0],[s*.43,4.72,0],.075,bone);
+      rod(sk,[s*.43,4.72,0],[s*.78,4.42,0],.07,bone);
+      for(let i=0;i<5;i++) {
+        const y=4.4-i*.17;
+        rod(sk,[0,y,0],[s*(.48-i*.025),y-.13,.03],.035,bone);
+      }
+      rod(sk,[s*.77,4.42,0],[s*.96,3.5,0],.075,bone);
+      joint(sk,s*.96,3.5,0,.09,bone);
+      rod(sk,[s*.96,3.5,0],[s*1.06,2.8,0],.058,bone);
+      rod(sk,[s*.19,2.95,0],[s*.51,2.72,0],.07,bone);
+      rod(sk,[s*.32,2.78,0],[s*.43,1.65,0],.09,bone);
+      joint(sk,s*.43,1.65,0,.105,bone);
+      rod(sk,[s*.43,1.65,0],[s*.45,.43,0],.067,bone);
+      rod(sk,[s*.38,1.62,.08],[s*.4,.47,.08],.04,bone);
+    }
+    rod(sk,[-.34,2.85,0],[.34,2.85,0],.08,bone);
+    rod(sk,[-.34,2.85,0],[-.2,2.55,0],.065,bone); rod(sk,[.34,2.85,0],[.2,2.55,0],.065,bone);
+    ellipsoid(sk,0,5.27,0,.28,.33,.27,bone);
+
+    // Circulatory layer: heart, central vessels and branching pathways.
+    const circ = layers.circulatory;
+    ellipsoid(circ,-.16,3.95,.28,.19,.24,.16,blood);
+    rod(circ,[-.16,4.1,.28],[-.08,4.65,.18],.055,blood);
+    rod(circ,[-.16,3.84,.28],[-.15,3.12,.16],.06,blood);
+    for (const s of [-1,1]) {
+      rod(circ,[-.1,4.45,.16],[s*.55,4.43,.12],.035,blood);
+      rod(circ,[s*.55,4.43,.12],[s*.94,3.5,.1],.025,blood);
+      rod(circ,[-.15,3.16,.16],[s*.36,2.72,.1],.045,blood);
+      rod(circ,[s*.36,2.72,.1],[s*.43,1.65,.1],.025,blood);
+      rod(circ,[s*.43,1.65,.1],[s*.45,.55,.1],.02,blood);
+    }
+
+    // Nervous layer: brain, spinal cord, peripheral nerves, and a conceptual electrode band.
+    const nerv = layers.nervous;
+    ellipsoid(nerv,0,5.27,.05,.27,.25,.25,neural);
+    rod(nerv,[0,4.99,.04],[0,2.95,.04],.045,neural);
+    for (const s of [-1,1]) {
+      line(nerv,[[0,4.68,.04],[s*.42,4.57,.05],[s*.75,4.38,.05],[s*.96,3.5,.06],[s*1.06,2.85,.06]],neural,.022);
+      line(nerv,[[0,3.35,.04],[s*.28,2.88,.05],[s*.43,1.65,.05],[s*.45,.52,.05]],neural,.025);
+    }
+    const electrode = new THREE.Mesh(new THREE.TorusGeometry(.18,.035,10,40),tech);
+    electrode.position.set(0,5.05,.27); electrode.rotation.x=Math.PI/2; nerv.add(electrode);
+
+    // Bio-tech layer: wearable sensor, chest monitor, neural interface, and prosthetic concept.
+    const devices = layers.integration;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(.23,.045,10,36),tech);
+    band.position.set(0,3.95,.39); band.rotation.x=Math.PI/2; devices.add(band);
+    ellipsoid(devices,0,3.95,.41,.09,.09,.06,tech);
+    const sensor = new THREE.Mesh(new THREE.BoxGeometry(.23,.14,.12),tech); sensor.position.set(.56,4.35,.1); devices.add(sensor);
+    rod(devices,[.56,4.35,.1],[.56,4.08,.12],.018,tech);
+    for(let i=0;i<3;i++) {
+      const node=ellipsoid(devices,[-.18,0,.18][i], [5.06,3.96,2.15][i],.29,.075,.075,.075,tech);
+      node.userData.pulse=true;
+    }
+    // Stylized modular prosthetic forearm on the model's right side.
+    rod(devices,[1.0,3.48,.02],[1.16,2.82,.02],.095,tech);
+    for(let i=0;i<4;i++) rod(devices,[1.13+i*.055,2.81,.02],[1.17+i*.055,2.63,.02],.018,tech);
+    ellipsoid(devices,1.08,3.5,.02,.115,.08,.115,tech);
+
+    const descriptions = {
+      nervous: {kicker:'SYSTEM 01 / 04',title:'Nervous system',text:'The brain and nerves carry electrical signals that coordinate movement, sensation, and thought. Neural interfaces measure or stimulate selected signals, helping people interact with assistive devices.',tags:['Neural signals','Brain–computer interface']},
+      circulatory: {kicker:'SYSTEM 02 / 04',title:'Circulatory system',text:'The heart pumps blood through a network of vessels. Wearable sensors can estimate signals such as pulse, while clinical devices help monitor heart function. Measurements need context and are not a diagnosis on their own.',tags:['Heart & vessels','Wearable sensing']},
+      skeletal: {kicker:'SYSTEM 03 / 04',title:'Skeletal system',text:'Bones support the body and work with muscles to produce movement. Orthopedic implants and prosthetic limbs combine materials, mechanics, and human-centered fitting to support mobility.',tags:['Bones & movement','Prosthetics']},
+      integration: {kicker:'TECH 04 / 04',title:'Technology layer',text:'Devices can sense, interpret, or support body functions. Effective bio-integration depends on safety, biocompatible materials, power, accessibility, privacy, and the needs of the individual.',tags:['Sensors & devices','Human-centered design']}
+    };
+    function selectLayer(name) {
+      Object.entries(layers).forEach(([key, group]) => { group.visible = key === name; });
+      // Keep the body silhouette visible as a spatial reference in every view.
+      document.getElementById('systemKicker').textContent=descriptions[name].kicker;
+      document.getElementById('systemTitle').textContent=descriptions[name].title;
+      document.getElementById('systemText').textContent=descriptions[name].text;
+      document.getElementById('systemTags').innerHTML=descriptions[name].tags.map(tag=>`<span class="tag">${tag}</span>`).join('');
+      document.querySelectorAll('.layer-button').forEach(button=>{
+        const active=button.dataset.layer===name;
+        button.classList.toggle('active',active); button.setAttribute('aria-pressed',String(active));
+        button.querySelector('.check').textContent=active?'●':'';
+      });
+    }
+    document.querySelectorAll('.layer-button').forEach(button=>button.addEventListener('click',()=>selectLayer(button.dataset.layer)));
+    selectLayer('nervous');
+
+    document.getElementById('resetView').addEventListener('click',()=>{
+      camera.position.set(7.5,5.4,10.5); controls.target.set(0,3.05,0); controls.update();
+    });
+    const resize=()=>{
+      const width=host.clientWidth, height=host.clientHeight;
+      if (!width || !height) return;
+      camera.aspect=width/height; camera.updateProjectionMatrix(); renderer.setSize(width,height,false);
+    };
+    new ResizeObserver(resize).observe(host); resize();
+    const clock=new THREE.Clock();
+    function animate(){
+      requestAnimationFrame(animate);
+      const t=clock.getElapsedTime();
+      devices.children.forEach((item,index)=>{ if(item.userData.pulse) { const scale=1+Math.sin(t*2.2+index)*.13; item.scale.setScalar(scale); } });
+      controls.update(); renderer.render(scene,camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
